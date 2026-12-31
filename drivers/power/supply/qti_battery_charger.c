@@ -2331,11 +2331,13 @@ static ssize_t charging_enabled_store(const struct class *c,
 		 * Enable charging, i.e. set the restricted current back to
 		 * the thermal limit and unset the restriction boolean flag.
 		 */
-		rc = __battery_psy_set_charge_current(bcdev,
-				bcdev->thermal_fcc_ua);
+		u32 fcc_ua = bcdev->thermal_fcc_ua ?:
+			bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_CHG_CTRL_LIM_MAX];
+
+		rc = __battery_psy_set_charge_current(bcdev, fcc_ua);
 		if (rc < 0)
 			return rc;
-		bcdev->restrict_fcc_ua = bcdev->thermal_fcc_ua;
+		bcdev->restrict_fcc_ua = fcc_ua;
 		bcdev->restrict_chg_en = 0;
 	} else {
 		/*
@@ -2364,6 +2366,50 @@ static ssize_t charging_enabled_show(const struct class *c,
 }
 static CLASS_ATTR_RW(charging_enabled);
 
+static ssize_t input_suspend_store(const struct class *c,
+				   const struct class_attribute *attr,
+				   const char *buf, size_t count)
+{
+	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
+						battery_class);
+	int rc;
+	bool suspend;
+
+	if (kstrtobool(buf, &suspend))
+		return -EINVAL;
+
+	if (suspend) {
+		rc = __battery_psy_set_charge_current(bcdev, 0);
+		if (rc < 0)
+			return rc;
+		bcdev->restrict_fcc_ua = 0;
+		bcdev->restrict_chg_en = 1;
+	} else {
+		u32 fcc_ua = bcdev->thermal_fcc_ua ?:
+			bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_CHG_CTRL_LIM_MAX];
+
+		rc = __battery_psy_set_charge_current(bcdev, fcc_ua);
+		if (rc < 0)
+			return rc;
+		bcdev->restrict_fcc_ua = fcc_ua;
+		bcdev->restrict_chg_en = 0;
+	}
+
+	return count;
+}
+
+static ssize_t input_suspend_show(const struct class *c,
+				  const struct class_attribute *attr,
+				  char *buf)
+{
+	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
+						battery_class);
+	bool suspend = bcdev->restrict_chg_en && !bcdev->restrict_fcc_ua;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", suspend);
+}
+static CLASS_ATTR_RW(input_suspend);
+
 static struct attribute *battery_class_attrs[] = {
 	&class_attr_soh.attr,
 	&class_attr_resistance.attr,
@@ -2386,6 +2432,7 @@ static struct attribute *battery_class_attrs[] = {
 	&class_attr_charge_control_en.attr,
 	&class_attr_battery_parallel_cell_count.attr,
 	&class_attr_charging_enabled.attr,
+	&class_attr_input_suspend.attr,
 	NULL,
 };
 ATTRIBUTE_GROUPS(battery_class);
@@ -2432,6 +2479,9 @@ static int battery_chg_parse_dt(struct battery_chg_dev *bcdev)
 			rc);
 		return rc;
 	}
+
+	/* Initialize thermal_fcc_ua even when thermal-mitigation DT is absent. */
+	bcdev->thermal_fcc_ua = pst->prop[BATT_CHG_CTRL_LIM_MAX];
 
 	rc = of_property_count_elems_of_size(node, "qcom,thermal-mitigation",
 						sizeof(u32));
