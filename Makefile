@@ -2,7 +2,7 @@
 VERSION = 6
 PATCHLEVEL = 6
 SUBLEVEL = 164
-EXTRAVERSION =
+EXTRAVERSION = -android15-8
 NAME = Pinguïn Aangedreven
 
 # *DOCUMENTATION*
@@ -1160,14 +1160,14 @@ PHONY += headers
 
 QCOM_DISPLAY_DRIVERS_DIR ?= display-drivers
 
-ext-mod-dir := ../sm8750-modules
+ext-mod-dir := ../sm7435-modules
 ext-mod-dirs := \
 	$(ext-mod-dir)/qcom/opensource/audio-kernel \
 	$(ext-mod-dir)/qcom/opensource/dataipa/drivers/platform/msm \
 	$(ext-mod-dir)/qcom/opensource/$(QCOM_DISPLAY_DRIVERS_DIR) \
- 	$(ext-mod-dir)/qcom/opensource/mm-sys-kernel/ubwcp \
- 	$(ext-mod-dir)/qcom/opensource/securemsm-kernel/smmu-proxy \
-	$(ext-mod-dir)/qcom/opensource/video-kernel \
+	$(ext-mod-dir)/qcom/opensource/mm-sys-kernel/ubwcp \
+	$(ext-mod-dir)/qcom/opensource/securemsm-kernel/smmu-proxy \
+	$(ext-mod-dir)/qcom/opensource/video-driver \
 	$(ext-mod-dir)/nxp/opensource/driver
 ext-mod-dirs := $(subst $(srctree)/,,$(ext-mod-dirs))
 
@@ -1200,7 +1200,9 @@ endif
 	$(Q)$(MAKE) $(hdr-inst)=$(hdr-prefix)include/uapi
 	$(Q)$(MAKE) $(hdr-inst)=$(hdr-prefix)arch/$(SRCARCH)/include/uapi
 	$(Q)for d in $(ext-mod-dirs); do \
-		$(MAKE) $(hdr-inst)=$$d/include/uapi; \
+		if [ -d "$(srctree)/$$d/include/uapi" ]; then \
+			$(MAKE) $(hdr-inst)=$$d/include/uapi; \
+		fi; \
 	done
 
 # ---------------------------------------------------------------------------

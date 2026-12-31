@@ -2509,3 +2509,15 @@ source "drivers/acpi/Kconfig"
 source "arch/arm64/kvm/Kconfig"
 
 source "arch/arm64/gunyah/Kconfig"
+
+config TARGET_PRODUCT_FLAME
+	bool "Target product is flame"
+	default n
+
+config TARGET_PRODUCT_MIST
+	bool "Target product is mist"
+	default n
+
+config TARGET_PRODUCT_KUNZITE
+	bool "Target product is kunzite"
+	default n

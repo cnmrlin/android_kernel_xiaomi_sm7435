@@ -24,6 +24,9 @@ override c_flags = $(UAPI_CFLAGS) -Wp,-MMD,$(depfile) -I $(obj) -I $(srctree)/us
 #
 # Sorted alphabetically.
 no-header-test += asm/ucontext.h
+no-header-test += audio/%
+no-header-test += camera/%
+no-header-test += display/%
 no-header-test += drm/vmwgfx_drm.h
 no-header-test += linux/am437x-vpfe.h
 no-header-test += linux/coda.h

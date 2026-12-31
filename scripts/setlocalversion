@@ -141,7 +141,7 @@ scm_version()
 	# git-diff-index does not refresh the index, so it may give misleading
 	# results.
 	# See git-update-index(1), git-diff-index(1), and git-status(1).
-	if {
+	if [ "${KERNEL_ALLOW_DIRTY}" = "1" ] && {
 		git --no-optional-locks status -uno --porcelain 2>/dev/null ||
 		git diff-index --name-only HEAD
 	} | read dummy; then
@@ -205,4 +205,10 @@ elif [ "${LOCALVERSION+set}" != "set" ]; then
 	scm_version="$(scm_version --short)"
 fi
 
-echo "${KERNELVERSION}${file_localversion}${config_localversion}${LOCALVERSION}${scm_version}"
+if [ -n "${BUILD_NUMBER}" ]; then
+	ab_version="-ab${BUILD_NUMBER}"
+else
+	ab_version=""
+fi
+
+echo "${KERNELVERSION}${file_localversion}${LOCALVERSION}${scm_version}${ab_version}${config_localversion}"
