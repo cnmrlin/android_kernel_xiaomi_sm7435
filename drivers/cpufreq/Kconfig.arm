@@ -307,3 +307,8 @@ config ARM_PXA2xx_CPUFREQ
 	  This add the CPUFreq driver support for Intel PXA2xx SOCs.
 
 	  If in doubt, say N.
+
+config ARM_XIAOMI_CPUMAXFREQ
+	tristate "Xiaomi CPU max frequency procfs"
+	help
+	  Expose CPU max frequencies via /proc/cpumaxfreq.
